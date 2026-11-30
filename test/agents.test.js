@@ -74,6 +74,11 @@ const SHAPES = {
   kilo: [
     proc(1, 0, 'kilo', '/home/dev/.local/bin/kilo'),
     proc(1, 0, 'kilo.exe', '"C:\\Users\\dev\\.local\\bin\\kilo.exe"'),
+    proc(1, 0, 'node', 'node /usr/local/lib/node_modules/@kilocode/cli/bin/kilo'),
+    proc(1, 0, 'node', 'node /usr/local/bin/kilo run "fix the build"'),
+    proc(1, 0, 'node', 'node /usr/local/bin/kilocode'),
+    proc(1, 0, '.kilo', '/usr/local/lib/node_modules/@kilocode/cli/bin/.kilo'),
+    proc(1, 0, 'node.exe', '"C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\dev\\AppData\\Roaming\\npm\\node_modules\\@kilocode\\cli\\bin\\kilo"'),
   ],
   crush: [
     proc(1, 0, 'crush', '/opt/homebrew/bin/crush'),
@@ -126,6 +131,7 @@ test('leaves look-alikes alone', () => {
     proc(1, 0, 'pip', 'pip install pi'),
     proc(1, 0, 'python3', 'python3 pi.py'),
     proc(1, 0, 'kilocode-helper', 'kilocode-helper --serve'),
+    proc(1, 0, 'node', 'node /home/dev/kilo-tools/index.js'),
   ]) assert.strictEqual(agentOf(p), null, p.cmd)
   assert.strictEqual(agentOf(null), null)
 })

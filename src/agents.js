@@ -92,7 +92,9 @@ const AGENTS = {
   },
   kilo: {
     label: 'Kilo Code',
-    match: p => nameIs(p, /^kilo(?:\.exe)?$/i),
+    // a native binary; the npm package (@kilocode/cli, bins `kilo` and `kilocode`) starts it from node bin/kilo, and that
+    // outer node process is the root. postinstall caches the binary next to the launcher as bin/.kilo
+    match: p => nameIs(p, /^\.?kilo(?:\.exe)?$/i) || (RUNTIME.test(p.name) && (/@kilocode[\\/]cli[\\/]/.test(p.cmd) || script('kilo(?:code)?').test(p.cmd))),
     dirs: ['.config/kilo', '.local/share/kilo'],
   },
   crush: {
