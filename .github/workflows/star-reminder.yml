@@ -1,0 +1,45 @@
+# Leaves one thank-you comment on a new pull request whose author has not starred the repository.
+# pull_request_target runs this file from main with the base repository's token; it never checks out
+# or runs the pull request's code, so it is safe for pull requests from forks.
+name: star reminder
+
+on:
+  pull_request_target:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const number = Number(process.env.PR_NUMBER)
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number })
+            const login = pr.user.login
+            if (pr.user.type === 'Bot' || login.toLowerCase() === owner.toLowerCase()) return core.info(`skip: ${login}`)
+
+            const stargazers = await github.paginate(github.rest.activity.listStargazersForRepo, { owner, repo, per_page: 100 })
+            if (stargazers.some(u => u.login.toLowerCase() === login.toLowerCase())) return core.info(`${login} has starred`)
+
+            const marker = '<!-- star-reminder -->'
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: number, per_page: 100 })
+            if (comments.some(c => (c.body || '').includes(marker))) return core.info('already reminded')
+
+            await github.rest.issues.createComment({
+              owner, repo, issue_number: number,
+              body: `${marker}\nThanks for the pull request, @${login}! I'll review it soon.\n\nIf bulkhead is useful to you, a ⭐ on the repository helps other Claude Code users find it.`,
+            })

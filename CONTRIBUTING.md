@@ -2,6 +2,8 @@
 
 Thanks for helping. The most useful contributions are false-positive reports with the exact command, and fixes that come with a test.
 
+If you are picking up an issue, please ⭐ star the repository before you start. Stars are how other Claude Code users find bulkhead, and more users means more real commands to test the guards against.
+
 ## Setup
 
 Node 18 or later. There are no dependencies to install.
