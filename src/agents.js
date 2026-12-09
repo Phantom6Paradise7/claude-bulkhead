@@ -10,7 +10,7 @@ const path = require('path')
 const RUNTIME = /^(?:node|bun)(?:\.exe)?$/i
 const PYTHON = /^python(?:\d+(?:\.\d+)?)?(?:\.exe)?$/i
 const AIDER = /^aider(?:\.exe)?$/i
-const KIMI = /^kimi(?:-cli)?(?:\.exe)?$/i
+const KIMI = /^kimi(?:-cli|-code)?(?:\.exe)?$/i
 const COMMAND_WORD = /^\s*(?:"([^"]+)"|'([^']+)'|(\S+))/
 const nameIs = (p, re) => re.test(p.name || '') || re.test(basename(p.cmd))
 
@@ -120,7 +120,7 @@ const AGENTS = {
   },
   kimi: {
     label: 'Kimi Code',
-    // modern @moonshot-ai/kimi-code runs via Node/SEA (`kimi`); legacy kimi-cli is a Python console script (`kimi` / `kimi-cli`) or `python -m kimi_cli`
+    // modern @moonshot-ai/kimi-code runs via Node/SEA (`kimi`) and sets its process title to `kimi-code`; legacy kimi-cli is a Python console script (`kimi` / `kimi-cli`) or `python -m kimi_cli`
     match: p => nameIs(p, KIMI) || (RUNTIME.test(p.name) && (/@moonshot-ai[\\/]kimi-code[\\/]/.test(p.cmd) || script('kimi').test(p.cmd))) || pythonScript(p, KIMI, 'kimi_cli'),
     dirs: ['.kimi-code', '.kimi'],
     homeEnv: ['KIMI_CODE_HOME', 'KIMI_SHARE_DIR'],

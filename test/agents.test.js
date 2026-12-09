@@ -97,6 +97,7 @@ const SHAPES = {
   ],
   kimi: [
     proc(1, 0, 'kimi', '/home/dev/.local/bin/kimi'),
+    proc(1, 0, 'kimi-code', 'kimi-code'),
     proc(1, 0, 'kimi.exe', '"C:\\Users\\dev\\.local\\bin\\kimi.exe"'),
     proc(1, 0, 'kimi-cli', '/home/dev/.local/bin/kimi-cli'),
     proc(1, 0, 'kimi-cli.exe', '"C:\\Users\\dev\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\kimi-cli.exe"'),
@@ -147,6 +148,7 @@ test('leaves look-alikes alone', () => {
     proc(1, 0, 'kilocode-helper', 'kilocode-helper --serve'),
     proc(1, 0, 'node', 'node /home/dev/kilo-tools/index.js'),
     proc(1, 0, 'kimi-helper', 'kimi-helper --serve'),
+    proc(1, 0, 'kimi-codex', 'kimi-codex --serve'),
     proc(1, 0, 'vim', 'vim kimi.md'),
     proc(1, 0, 'node', 'node /home/dev/app/kimi-utils.js'),
     proc(1, 0, 'python3', 'python3 /home/dev/kimi-tools.py'),
