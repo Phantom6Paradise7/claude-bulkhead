@@ -11,6 +11,10 @@ on:
       pr:
         description: Pull request number
         required: true
+      dry_run:
+        description: Only log whether the author has starred
+        type: boolean
+        default: false
 
 permissions:
   pull-requests: write
@@ -24,6 +28,7 @@ jobs:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
         with:
           script: |
             const { owner, repo } = context.repo
@@ -32,23 +37,43 @@ jobs:
             const login = pr.user.login
             if (pr.user.type === 'Bot' || login.toLowerCase() === owner.toLowerCase()) return core.info(`skip: ${login}`)
 
-            // The workflow token cannot list stargazers ("Resource not accessible by integration"), so read
-            // the public list without a token. If that fails too, remind anyway: one extra comment is harmless.
-            const starred = async () => {
-              for (let page = 1; page <= 50; page++) {
-                const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/stargazers?per_page=100&page=${page}`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'star-reminder' } })
-                if (!res.ok) throw new Error(`stargazers ${res.status}`)
-                const users = await res.json()
-                if (users.some(u => u.login.toLowerCase() === login.toLowerCase())) return true
-                if (users.length < 100) return false
+            // The workflow token is refused on the REST stargazer list ("Resource not accessible by
+            // integration"), so try the other ways to see the same public fact. If all fail, remind anyway.
+            const me = login.toLowerCase()
+            const ways = {
+              async graphql() {
+                let after = null
+                for (let i = 0; i < 50; i++) {
+                  const r = await github.graphql(`query($owner:String!,$repo:String!,$after:String){repository(owner:$owner,name:$repo){stargazers(first:100,after:$after){nodes{login} pageInfo{hasNextPage endCursor}}}}`, { owner, repo, after })
+                  const s = r.repository.stargazers
+                  if (s.nodes.some(u => u.login.toLowerCase() === me)) return true
+                  if (!s.pageInfo.hasNextPage) return false
+                  after = s.pageInfo.endCursor
+                }
+                return false
+              },
+              async userStarred() {
+                const full = `${owner}/${repo}`.toLowerCase()
+                for (let page = 1; page <= 30; page++) {
+                  const { data } = await github.request('GET /users/{username}/starred', { username: login, per_page: 100, page })
+                  if (data.some(r => r.full_name.toLowerCase() === full)) return true
+                  if (data.length < 100) return false
+                }
+                return false
+              },
+            }
+            let starred = null
+            for (const [name, way] of Object.entries(ways)) {
+              try {
+                starred = await way()
+                core.info(`${name}: ${login} ${starred ? 'has starred' : 'has not starred'}`)
+                break
+              } catch (e) {
+                core.warning(`${name} failed: ${e.message}`)
               }
-              return false
             }
-            try {
-              if (await starred()) return core.info(`${login} has starred`)
-            } catch (e) {
-              core.warning(`could not read stargazers: ${e.message}`)
-            }
+            if (starred) return
+            if (process.env.DRY_RUN === 'true') return core.info('dry run: no comment')
 
             const marker = '<!-- star-reminder -->'
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: number, per_page: 100 })
