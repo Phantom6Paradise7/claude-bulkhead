@@ -37,40 +37,20 @@ jobs:
             const login = pr.user.login
             if (pr.user.type === 'Bot' || login.toLowerCase() === owner.toLowerCase()) return core.info(`skip: ${login}`)
 
-            // The workflow token is refused on the REST stargazer list ("Resource not accessible by
-            // integration"), so try the other ways to see the same public fact. If all fail, remind anyway.
-            const me = login.toLowerCase()
-            const ways = {
-              async graphql() {
-                let after = null
-                for (let i = 0; i < 50; i++) {
-                  const r = await github.graphql(`query($owner:String!,$repo:String!,$after:String){repository(owner:$owner,name:$repo){stargazers(first:100,after:$after){nodes{login} pageInfo{hasNextPage endCursor}}}}`, { owner, repo, after })
-                  const s = r.repository.stargazers
-                  if (s.nodes.some(u => u.login.toLowerCase() === me)) return true
-                  if (!s.pageInfo.hasNextPage) return false
-                  after = s.pageInfo.endCursor
-                }
-                return false
-              },
-              async userStarred() {
-                const full = `${owner}/${repo}`.toLowerCase()
-                for (let page = 1; page <= 30; page++) {
-                  const { data } = await github.request('GET /users/{username}/starred', { username: login, per_page: 100, page })
-                  if (data.some(r => r.full_name.toLowerCase() === full)) return true
-                  if (data.length < 100) return false
-                }
-                return false
-              },
-            }
-            let starred = null
-            for (const [name, way] of Object.entries(ways)) {
-              try {
-                starred = await way()
-                core.info(`${name}: ${login} ${starred ? 'has starred' : 'has not starred'}`)
-                break
-              } catch (e) {
-                core.warning(`${name} failed: ${e.message}`)
+            // The workflow token is refused on the stargazer list, in REST ("Resource not accessible by
+            // integration") and in GraphQL, but it can read the author's own public starred list.
+            // If that fails, remind anyway: one extra comment is harmless.
+            let starred = false
+            try {
+              const full = `${owner}/${repo}`.toLowerCase()
+              for (let page = 1; page <= 30; page++) {
+                const { data } = await github.request('GET /users/{username}/starred', { username: login, per_page: 100, page })
+                if (data.some(r => r.full_name.toLowerCase() === full)) { starred = true; break }
+                if (data.length < 100) break
               }
+              core.info(`${login} ${starred ? 'has starred' : 'has not starred'}`)
+            } catch (e) {
+              core.warning(`could not read ${login}'s starred list: ${e.message}`)
             }
             if (starred) return
             if (process.env.DRY_RUN === 'true') return core.info('dry run: no comment')
